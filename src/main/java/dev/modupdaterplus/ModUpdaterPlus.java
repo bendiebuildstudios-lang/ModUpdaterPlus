@@ -3,6 +3,7 @@ package dev.modupdaterplus;
 import dev.modupdaterplus.command.UpdaterCommands;
 import dev.modupdaterplus.module.ModuleManager;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,7 +17,7 @@ public final class ModUpdaterPlus implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        Path gameDirectory = Path.of(System.getProperty("user.dir")).toAbsolutePath();
+        Path gameDirectory = FabricLoader.getInstance().getGameDir();
         moduleManager = new ModuleManager(gameDirectory.resolve("FabricModUpdater"), LOGGER);
         moduleManager.prepareDirectories();
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) ->
