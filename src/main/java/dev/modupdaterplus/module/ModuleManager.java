@@ -82,6 +82,9 @@ public final class ModuleManager {
             Files.copy(candidate, activeJar, StandardCopyOption.REPLACE_EXISTING);
             LoadedModule module = load(activeJar, descriptor);
             loaded.put(module.id(), module);
+            if ("bingo".equals(module.id())) {
+                incrementBingoInstallCount();
+            }
             logger.info("Loaded module {} version {}", module.id(), module.version());
             return "Loaded " + module.id() + " version " + module.version() + ".";
         } catch (Exception failure) {
@@ -116,6 +119,30 @@ public final class ModuleManager {
         LoadedModule restored = load(current, descriptor);
         loaded.put(normalized, restored);
         return "Rolled back " + normalized + " to version " + restored.version() + ".";
+    }
+
+
+    /** Counts only successful loads of the dedicated Bingo module (never failed loads or rollbacks). */
+    private void incrementBingoInstallCount() {
+        Path counter = root.resolve("bingo-install-count.txt");
+        Path temporary = root.resolve("bingo-install-count.txt.tmp");
+        try {
+            int previous = 0;
+            if (Files.isRegularFile(counter)) {
+                try { previous = Math.max(0, Integer.parseInt(Files.readString(counter).trim())); }
+                catch (NumberFormatException ignored) { previous = 0; }
+            }
+            Files.writeString(temporary, Integer.toString(previous + 1), StandardOpenOption.CREATE,
+                    StandardOpenOption.TRUNCATE_EXISTING, StandardOpenOption.WRITE);
+            try {
+                Files.move(temporary, counter, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary, counter, StandardCopyOption.REPLACE_EXISTING);
+            }
+            logger.info("Bingo successful hot-update count is now {}", previous + 1);
+        } catch (IOException error) {
+            logger.error("Bingo module loaded, but its successful-install counter could not be saved", error);
+        }
     }
 
     private Path findCandidate(String id) throws Exception {
