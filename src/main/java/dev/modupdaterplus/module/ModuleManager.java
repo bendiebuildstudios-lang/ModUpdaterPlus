@@ -74,18 +74,14 @@ public final class ModuleManager {
             Files.copy(activeJar, backupJar, StandardCopyOption.REPLACE_EXISTING);
         }
 
-        Path staged = active.resolve(descriptor.id() + ".staging.jar");
-        Files.copy(candidate, staged, StandardCopyOption.REPLACE_EXISTING);
         try {
-            LoadedModule module = load(staged, descriptor);
-            Files.move(staged, activeJar, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            LoadedModule committed = new LoadedModule(module.id(), module.version(), activeJar,
-                    module.instance(), module.classLoader());
-            loaded.put(committed.id(), committed);
-            logger.info("Loaded module {} version {}", committed.id(), committed.version());
-            return "Loaded " + committed.id() + " version " + committed.version() + ".";
+            // Copy before opening the candidate: URLClassLoader may hold its JAR open on Windows.
+            Files.copy(candidate, activeJar, StandardCopyOption.REPLACE_EXISTING);
+            LoadedModule module = load(activeJar, descriptor);
+            loaded.put(module.id(), module);
+            logger.info("Loaded module {} version {}", module.id(), module.version());
+            return "Loaded " + module.id() + " version " + module.version() + ".";
         } catch (Exception failure) {
-            Files.deleteIfExists(staged);
             if (hadPrevious && Files.exists(backupJar)) {
                 Files.copy(backupJar, activeJar, StandardCopyOption.REPLACE_EXISTING);
                 try {
@@ -96,6 +92,8 @@ public final class ModuleManager {
                 } catch (Exception restoreFailure) {
                     failure.addSuppressed(restoreFailure);
                 }
+            } else {
+                Files.deleteIfExists(activeJar);
             }
             throw failure;
         }
