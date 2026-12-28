@@ -7,3 +7,4 @@ pluginManagement {
 }
 
 rootProject.name = "ModUpdaterPlus"
+include("example-module")
