@@ -118,7 +118,14 @@ public final class ModuleManager {
     private Path findCandidate(String id) throws IOException {
         String normalized = id.toLowerCase(Locale.ROOT);
         Path exact = updates.resolve(normalized + ".jar");
-        if (Files.exists(exact)) return exact;
+        if (Files.exists(exact)) {
+            ModuleDescriptor descriptor = inspect(exact);
+            if (!descriptor.id().equals(normalized)) {
+                throw new IllegalArgumentException("The file " + exact.getFileName()
+                        + " declares module id '" + descriptor.id() + "', not '" + normalized + "'.");
+            }
+            return exact;
+        }
         try (var files = Files.list(updates)) {
             return files.filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
                     .filter(p -> {
