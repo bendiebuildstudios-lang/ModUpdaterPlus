@@ -68,9 +68,12 @@ public final class ModuleManager {
         }
 
         Path activeJar = active.resolve(descriptor.id() + ".jar");
-        Path backupJar = backups.resolve(descriptor.id() + "-" + safeVersion(descriptor.version()) + ".jar");
         boolean hadPrevious = Files.exists(activeJar);
+        Path backupJar = null;
         if (hadPrevious) {
+            ModuleDescriptor previousDescriptor = inspect(activeJar);
+            backupJar = backups.resolve(descriptor.id() + "-" + safeVersion(previousDescriptor.version())
+                    + "-" + System.currentTimeMillis() + ".jar");
             Files.copy(activeJar, backupJar, StandardCopyOption.REPLACE_EXISTING);
         }
 
@@ -82,7 +85,7 @@ public final class ModuleManager {
             logger.info("Loaded module {} version {}", module.id(), module.version());
             return "Loaded " + module.id() + " version " + module.version() + ".";
         } catch (Exception failure) {
-            if (hadPrevious && Files.exists(backupJar)) {
+            if (hadPrevious && backupJar != null && Files.exists(backupJar)) {
                 Files.copy(backupJar, activeJar, StandardCopyOption.REPLACE_EXISTING);
                 try {
                     ModuleDescriptor previous = inspect(activeJar);
@@ -155,17 +158,22 @@ public final class ModuleManager {
     private LoadedModule load(Path jar, ModuleDescriptor descriptor) throws Exception {
         URLClassLoader loader = new URLClassLoader(new URL[]{jar.toUri().toURL()},
                 ModUpdaterModule.class.getClassLoader());
+        ModUpdaterModule module = null;
         try {
             Class<?> type = Class.forName(descriptor.entrypoint(), true, loader);
             Object instance = type.getDeclaredConstructor().newInstance();
-            if (!(instance instanceof ModUpdaterModule module)) {
+            if (!(instance instanceof ModUpdaterModule loadedModule)) {
                 throw new IllegalArgumentException(descriptor.entrypoint() + " must implement ModUpdaterModule");
             }
+            module = loadedModule;
             Path data = config.resolve(descriptor.id());
             Files.createDirectories(data);
             module.onLoad(new ModuleContext(descriptor.id(), data, logger));
             return new LoadedModule(descriptor.id(), descriptor.version(), jar, module, loader);
         } catch (Exception | LinkageError e) {
+            if (module != null) {
+                try { module.onUnload(); } catch (Exception cleanupError) { e.addSuppressed(cleanupError); }
+            }
             try { loader.close(); } catch (IOException closeError) { e.addSuppressed(closeError); }
             throw e;
         }
