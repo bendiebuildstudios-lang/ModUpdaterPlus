@@ -67,11 +67,13 @@ public final class BingoModule implements ModUpdaterModule {
 }
 ```
 
-Copy the built module JAR to `FabricModUpdater/updates/bingo.jar`, then run `/modupdater reload bingo`.
+The repository includes a tiny example module. After building, its JAR is at `example-module/build/libs/example-greeting-module.jar`. Copy it to `.minecraft/FabricModUpdater/updates/example.jar`, launch Minecraft, and run `/modupdater reload example`. You should see its load message in the log and `/modupdater status` should report `example v1.0.0`.
+
+For a real module, copy the built JAR to `FabricModUpdater/updates/<id>.jar`, then run `/modupdater reload <id>`.
 
 ## Development status
 
-This is the first engine scaffold. It establishes the Fabric bootstrap, folder layout, command surface, module API, classloader lifecycle, and backup path. It still needs an automated test module, robust rollback/reload failure tests, dependency/API compatibility checks, and a real adapted mod (such as Bingo) before it should be treated as production-ready.
+This is the first engine scaffold. It establishes the Fabric bootstrap, folder layout, command surface, module API, classloader lifecycle, backup path, and a minimal example module. It still needs automated runtime tests, robust rollback/reload failure tests, dependency/API compatibility checks, cleanup verification, and a real adapted mod (such as Bingo) before it should be treated as production-ready.
 
 ## Build
 
