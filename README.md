@@ -48,6 +48,8 @@ entrypoint=com.example.bingo.BingoModule
 
 The entrypoint must implement `dev.modupdaterplus.api.ModUpdaterModule`. Compile against the ModUpdaterPlus API (and the Minecraft/Fabric APIs your module needs), and use a parent-first classloader so the module shares the host's API and Minecraft classes.
 
+For module IDs `bingo` or `partygames`, every successful `onLoad()` increments `.minecraft/FabricModUpdater/bingo-install-count.txt`. Failed loads and rollbacks do not increment it. Minecraft Party Games reads this file for `/bingoversion` and `/checkversion`. The Bingo feature package must still be built as a compatible `ModUpdaterModule`; placing a normal Fabric mod JAR in `updates` does not make the whole Fabric mod hot-reloadable.
+
 Example:
 
 ```java
