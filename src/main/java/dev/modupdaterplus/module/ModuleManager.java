@@ -82,7 +82,7 @@ public final class ModuleManager {
             Files.copy(candidate, activeJar, StandardCopyOption.REPLACE_EXISTING);
             LoadedModule module = load(activeJar, descriptor);
             loaded.put(module.id(), module);
-            if ("bingo".equals(module.id())) {
+            if ("bingo".equals(module.id()) || "partygames".equals(module.id())) {
                 incrementBingoInstallCount();
             }
             logger.info("Loaded module {} version {}", module.id(), module.version());
