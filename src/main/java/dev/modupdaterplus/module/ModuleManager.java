@@ -118,7 +118,7 @@ public final class ModuleManager {
         return "Rolled back " + normalized + " to version " + restored.version() + ".";
     }
 
-    private Path findCandidate(String id) throws IOException {
+    private Path findCandidate(String id) throws Exception {
         String normalized = id.toLowerCase(Locale.ROOT);
         Path exact = updates.resolve(normalized + ".jar");
         if (Files.exists(exact)) {
