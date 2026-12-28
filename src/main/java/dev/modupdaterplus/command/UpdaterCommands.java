@@ -4,7 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import dev.modupdaterplus.module.LoadedModule;
 import dev.modupdaterplus.module.ModuleManager;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
+import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.minecraft.network.chat.Component;
 
@@ -14,12 +14,12 @@ public final class UpdaterCommands {
     private UpdaterCommands() {}
 
     public static void register(CommandDispatcher<FabricClientCommandSource> dispatcher, ModuleManager manager) {
-        dispatcher.register(ClientCommandManager.literal("modupdater")
+        dispatcher.register(ClientCommands.literal("modupdater")
                 .executes(context -> {
                     feedback(context.getSource(), "ModUpdaterPlus: /modupdater list | reload <id> | status | rollback <id>");
                     return 1;
                 })
-                .then(ClientCommandManager.literal("list").executes(context -> {
+                .then(ClientCommands.literal("list").executes(context -> {
                     try {
                         var files = manager.listAvailable();
                         feedback(context.getSource(), files.isEmpty()
@@ -28,22 +28,22 @@ public final class UpdaterCommands {
                     } catch (Exception e) { error(context.getSource(), e); }
                     return 1;
                 }))
-                .then(ClientCommandManager.literal("status").executes(context -> {
+                .then(ClientCommands.literal("status").executes(context -> {
                     var modules = manager.loadedModules();
                     String status = modules.isEmpty() ? "No hot modules currently loaded."
                             : modules.stream().map(m -> m.id() + " v" + m.version()).collect(Collectors.joining(", "));
                     feedback(context.getSource(), status);
                     return 1;
                 }))
-                .then(ClientCommandManager.literal("reload")
-                        .then(ClientCommandManager.argument("id", StringArgumentType.word()).executes(context -> {
+                .then(ClientCommands.literal("reload")
+                        .then(ClientCommands.argument("id", StringArgumentType.word()).executes(context -> {
                             String id = StringArgumentType.getString(context, "id");
                             try { feedback(context.getSource(), manager.reloadFromUpdates(id)); }
                             catch (Exception e) { error(context.getSource(), e); }
                             return 1;
                         })))
-                .then(ClientCommandManager.literal("rollback")
-                        .then(ClientCommandManager.argument("id", StringArgumentType.word()).executes(context -> {
+                .then(ClientCommands.literal("rollback")
+                        .then(ClientCommands.argument("id", StringArgumentType.word()).executes(context -> {
                             String id = StringArgumentType.getString(context, "id");
                             try { feedback(context.getSource(), manager.rollback(id)); }
                             catch (Exception e) { error(context.getSource(), e); }
